@@ -6,52 +6,52 @@ import (
 	"os"
 )
 
-// Logger определяет интерфейс для структурированного логирования.
-// Позволяет интегрировать любой логгер (zap, zerolog, slog и т.д.)
+// Logger defines the interface for structured logging.
+// Allows integrating any logger (zap, zerolog, slog, etc.)
 type Logger interface {
-	// Info логирует информационное сообщение с дополнительными key-value парами
+	// Info logs an informational message with additional key-value pairs
 	Info(msg string, keysAndValues ...interface{})
 
-	// Error логирует ошибку с дополнительными key-value парами
+	// Error logs an error with additional key-value pairs
 	Error(msg string, err error, keysAndValues ...interface{})
 
-	// Debug логирует отладочное сообщение с дополнительными key-value парами
+	// Debug logs a debug message with additional key-value pairs
 	Debug(msg string, keysAndValues ...interface{})
 }
 
-// NoOpLogger - реализация Logger, которая ничего не делает.
-// Используется по умолчанию, когда логирование не требуется.
+// NoOpLogger is a Logger implementation that does nothing.
+// Used by default when logging is not required.
 type NoOpLogger struct{}
 
-// Info не выполняет никаких действий
+// Info does nothing
 func (l *NoOpLogger) Info(msg string, keysAndValues ...interface{}) {}
 
-// Error не выполняет никаких действий
+// Error does nothing
 func (l *NoOpLogger) Error(msg string, err error, keysAndValues ...interface{}) {}
 
-// Debug не выполняет никаких действий
+// Debug does nothing
 func (l *NoOpLogger) Debug(msg string, keysAndValues ...interface{}) {}
 
-// LogLevel определяет уровень логирования
+// LogLevel defines the logging level
 type LogLevel int
 
 const (
-	// LevelDebug - отладочные сообщения
+	// LevelDebug - debug messages
 	LevelDebug LogLevel = iota
-	// LevelInfo - информационные сообщения
+	// LevelInfo - informational messages
 	LevelInfo
-	// LevelError - только ошибки
+	// LevelError - errors only
 	LevelError
 )
 
-// StdLogger - простая реализация Logger, которая пишет в stdout.
-// Подходит для примеров и простых случаев использования.
+// StdLogger is a simple Logger implementation that writes to stdout.
+// Suitable for examples and simple use cases.
 type StdLogger struct {
 	level  LogLevel
 	logger *log.Logger
 }
 
-// NewStdLogger создает новый StdLogger с заданным уровнем логирования
+// NewStdLogger creates a new StdLogger with the specified logging level
 func NewStdLogger(level LogLevel) *StdLogger {
 	return &StdLogger{
 		level:  level,
@@ -59,14 +59,14 @@ func NewStdLogger(level LogLevel) *StdLogger {
 	}
 }
 
-// Info логирует информационное сообщение, если уровень <= LevelInfo
+// Info logs an informational message if level <= LevelInfo
 func (l *StdLogger) Info(msg string, keysAndValues ...interface{}) {
 	if l.level <= LevelInfo {
 		l.logger.Printf("[INFO] %s %s", msg, formatKeyValues(keysAndValues...))
 	}
 }
 
-// Error логирует ошибку, если уровень <= LevelError
+// Error logs an error if level <= LevelError
 func (l *StdLogger) Error(msg string, err error, keysAndValues ...interface{}) {
 	if l.level <= LevelError {
 		kvs := append([]interface{}{"error", err}, keysAndValues...)
@@ -74,14 +74,14 @@ func (l *StdLogger) Error(msg string, err error, keysAndValues ...interface{}) {
 	}
 }
 
-// Debug логирует отладочное сообщение, если уровень <= LevelDebug
+// Debug logs a debug message if level <= LevelDebug
 func (l *StdLogger) Debug(msg string, keysAndValues ...interface{}) {
 	if l.level <= LevelDebug {
 		l.logger.Printf("[DEBUG] %s %s", msg, formatKeyValues(keysAndValues...))
 	}
 }
 
-// formatKeyValues форматирует key-value пары в строку
+// formatKeyValues formats key-value pairs into a string
 func formatKeyValues(keysAndValues ...interface{}) string {
 	if len(keysAndValues) == 0 {
 		return ""

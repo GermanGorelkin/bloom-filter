@@ -6,136 +6,136 @@ import (
 	"sync/atomic"
 )
 
-// Filter определяет интерфейс для всех типов фильтров.
-// Позволяет добавлять в будущем другие реализации (Counting, Scalable и т.д.)
+// Filter defines the interface for all filter types.
+// Allows adding other implementations in the future (Counting, Scalable, etc.)
 type Filter interface {
-	// Add добавляет элемент в фильтр
+	// Add adds an element to the filter
 	Add(data []byte) error
 
-	// AddString добавляет строку в фильтр
+	// AddString adds a string to the filter
 	AddString(s string) error
 
-	// Test проверяет, возможно ли элемент находится в фильтре
+	// Test checks if an element is possibly in the filter
 	Test(data []byte) bool
 
-	// TestString проверяет, возможно ли строка находится в фильтре
+	// TestString checks if a string is possibly in the filter
 	TestString(s string) bool
 
-	// Reset очищает фильтр (все элементы удаляются)
+	// Reset clears the filter (all elements are removed)
 	Reset()
 
-	// Stats возвращает статистику фильтра
+	// Stats returns the filter statistics
 	Stats() Stats
 }
 
-// BloomFilter - классическая реализация Bloom фильтра.
+// BloomFilter is a classic Bloom filter implementation.
 //
-// Bloom фильтр - это вероятностная структура данных для проверки принадлежности элемента множеству.
-// Ключевые свойства:
-//   - Нет false negatives: если элемент был добавлен, Test всегда вернет true
-//   - Возможны false positives: Test может вернуть true для элементов, которые не были добавлены
-//   - Компактность: использует значительно меньше памяти чем хранение всех элементов
-//   - Производительность: O(k) для Add и Test, где k - количество хэш-функций
+// A Bloom filter is a probabilistic data structure for testing set membership.
+// Key properties:
+//   - No false negatives: if an element was added, Test will always return true
+//   - False positives are possible: Test may return true for elements that were not added
+//   - Compactness: uses significantly less memory than storing all elements
+//   - Performance: O(k) for Add and Test, where k is the number of hash functions
 //
-// BloomFilter является thread-safe по умолчанию.
+// BloomFilter is thread-safe by default.
 type BloomFilter struct {
-	// mu обеспечивает thread-safety для операций с фильтром
-	// RLock используется для чтения (Test), Lock для записи (Add, Reset)
+	// mu ensures thread-safety for filter operations
+	// RLock is used for reading (Test), Lock for writing (Add, Reset)
 	mu sync.RWMutex
 
-	// config содержит конфигурацию фильтра
+	// config contains the filter configuration
 	config *Config
 
-	// Компоненты фильтра (через интерфейсы для расширяемости)
+	// Filter components (via interfaces for extensibility)
 	bitset BitSet
 	hasher Hasher
 
-	// Параметры фильтра
-	m uint64 // размер битового массива в битах
-	k uint   // количество хэш-функций
+	// Filter parameters
+	m uint64 // bitset size in bits
+	k uint   // number of hash functions
 
 	// Observability
-	metrics *Metrics // nil если метрики выключены
+	metrics *Metrics // nil if metrics are disabled
 	logger  Logger
 
-	// Счетчики
-	count uint64 // количество добавленных элементов (atomic)
+	// Counters
+	count uint64 // number of added elements (atomic)
 
-	// threadSafe указывает, используется ли синхронизация
+	// threadSafe indicates if synchronization is used
 	threadSafe bool
 }
 
-// New создает новый Bloom фильтр с автоматическим расчетом параметров.
+// New creates a new Bloom filter with automatic parameter calculation.
 //
-// Параметры:
-//   - capacity: ожидаемое количество элементов
-//   - falsePositive: желаемая вероятность ложных срабатываний (0 < fp < 1)
-//   - opts: дополнительные опции конфигурации
+// Parameters:
+//   - capacity: expected number of elements
+//   - falsePositive: desired false positive probability (0 < fp < 1)
+//   - opts: additional configuration options
 //
-// Размер битового массива (m) и количество хэш-функций (k) вычисляются автоматически
-// для достижения заданной вероятности false positive при указанной capacity.
+// The bitset size (m) and number of hash functions (k) are calculated automatically
+// to achieve the specified false positive probability at the given capacity.
 //
-// Пример:
+// Example:
 //
-//	// Фильтр для 10000 элементов с 1% вероятностью FP
+//	// Filter for 10000 elements with 1% FP probability
 //	bf, err := bloom.New(10000, 0.01)
 //	if err != nil {
 //	    log.Fatal(err)
 //	}
 //
-//	// С дополнительными опциями
+//	// With additional options
 //	bf, err := bloom.New(10000, 0.01,
 //	    bloom.WithHasher(bloom.NewXXHasher()),
 //	    bloom.WithMetrics(),
 //	    bloom.WithLogger(bloom.NewStdLogger(bloom.LevelInfo)),
 //	)
 func New(capacity uint64, falsePositive float64, opts ...Option) (*BloomFilter, error) {
-	// Создаем базовую конфигурацию
+	// Create base configuration
 	config := defaultConfig()
 	config.Capacity = capacity
 	config.FalsePositive = falsePositive
 
-	// Применяем пользовательские опции
+	// Apply user options
 	for _, opt := range opts {
 		opt(config)
 	}
 
-	// Валидируем конфигурацию
+	// Validate configuration
 	if err := config.validate(); err != nil {
 		return nil, err
 	}
 
-	// Вычисляем оптимальные параметры
+	// Calculate optimal parameters
 	config.calculateParameters()
 
 	return newFromConfig(config)
 }
 
-// NewWithSize создает Bloom фильтр с явно заданными параметрами.
+// NewWithSize creates a Bloom filter with explicitly specified parameters.
 //
-// Используйте эту функцию, если хотите полный контроль над размером
-// битового массива и количеством хэш-функций.
+// Use this function if you want full control over the bitset size
+// and the number of hash functions.
 //
-// Параметры:
-//   - m: размер битового массива в битах
-//   - k: количество хэш-функций
-//   - opts: дополнительные опции конфигурации
+// Parameters:
+//   - m: bitset size in bits
+//   - k: number of hash functions
+//   - opts: additional configuration options
 //
-// Пример:
+// Example:
 //
-//	// Фильтр с точными параметрами
+//	// Filter with exact parameters
 //	bf, err := bloom.NewWithSize(95851, 7)
 func NewWithSize(m uint64, k uint, opts ...Option) (*BloomFilter, error) {
 	config := defaultConfig()
 	config.M = m
 	config.K = k
 
-	// Применяем пользовательские опции
+	// Apply user options
 	for _, opt := range opts {
 		opt(config)
 	}
 
-	// Валидируем конфигурацию
+	// Validate configuration
 	if err := config.validate(); err != nil {
 		return nil, err
 	}
@@ -143,14 +143,14 @@ func NewWithSize(m uint64, k uint, opts ...Option) (*BloomFilter, error) {
 	return newFromConfig(config)
 }
 
-// newFromConfig создает BloomFilter из конфигурации (внутренняя функция)
+// newFromConfig creates a BloomFilter from configuration (internal function)
 func newFromConfig(config *Config) (*BloomFilter, error) {
-	// Инициализируем компоненты
+	// Initialize components
 	bitset := NewStandardBitSet(config.M)
 
 	hasher := config.Hasher
 	if hasher == nil {
-		hasher = NewMurmurHasher() // по умолчанию
+		hasher = NewMurmurHasher() // default
 	}
 
 	var metrics *Metrics
@@ -175,7 +175,7 @@ func newFromConfig(config *Config) (*BloomFilter, error) {
 		threadSafe: config.ThreadSafe,
 	}
 
-	// Логируем создание фильтра
+	// Log filter creation
 	logger.Info("bloom filter created",
 		"m", config.M,
 		"k", config.K,
@@ -189,12 +189,12 @@ func newFromConfig(config *Config) (*BloomFilter, error) {
 	return bf, nil
 }
 
-// Add добавляет элемент в фильтр.
+// Add adds an element to the filter.
 //
-// После добавления элемента, Test для этого элемента всегда будет возвращать true.
-// Операция идемпотентна - повторное добавление того же элемента безопасно.
+// After adding an element, Test for that element will always return true.
+// The operation is idempotent - adding the same element repeatedly is safe.
 //
-// Возвращает ошибку, если data пустой.
+// Returns an error if data is empty.
 func (bf *BloomFilter) Add(data []byte) error {
 	if len(data) == 0 {
 		return ErrEmptyData
@@ -205,19 +205,19 @@ func (bf *BloomFilter) Add(data []byte) error {
 		defer bf.mu.Unlock()
 	}
 
-	// Получаем k хэшей для данных
+	// Get k hashes for data
 	hashes := bf.hasher.Hash(data, bf.k)
 
-	// Устанавливаем соответствующие биты
+	// Set corresponding bits
 	for _, h := range hashes {
 		index := h % bf.m
 		bf.bitset.Set(index)
 	}
 
-	// Увеличиваем счетчик элементов (atomic для корректности)
+	// Increment element counter (atomic for correctness)
 	atomic.AddUint64(&bf.count, 1)
 
-	// Записываем метрику
+	// Record metric
 	if bf.metrics != nil {
 		bf.metrics.RecordAdd()
 	}
@@ -225,18 +225,18 @@ func (bf *BloomFilter) Add(data []byte) error {
 	return nil
 }
 
-// AddString добавляет строку в фильтр (удобный wrapper для Add)
+// AddString adds a string to the filter (convenient wrapper for Add)
 func (bf *BloomFilter) AddString(s string) error {
 	return bf.Add([]byte(s))
 }
 
-// Test проверяет, возможно ли элемент находится в фильтре.
+// Test checks if an element is possibly in the filter.
 //
-// Возвращаемые значения:
-//   - true: элемент возможно находится в фильтре (может быть false positive)
-//   - false: элемент точно НЕ находится в фильтре (false negatives невозможны)
+// Return values:
+//   - true: element is possibly in the filter (may be a false positive)
+//   - false: element is definitely NOT in the filter (false negatives are impossible)
 //
-// Вероятность false positive зависит от параметров фильтра и количества добавленных элементов.
+// The false positive probability depends on the filter parameters and the number of added elements.
 func (bf *BloomFilter) Test(data []byte) bool {
 	if len(data) == 0 {
 		return false
@@ -247,14 +247,14 @@ func (bf *BloomFilter) Test(data []byte) bool {
 		defer bf.mu.RUnlock()
 	}
 
-	// Получаем k хэшей для данных
+	// Get k hashes for data
 	hashes := bf.hasher.Hash(data, bf.k)
 
-	// Проверяем все биты
+	// Check all bits
 	for _, h := range hashes {
 		index := h % bf.m
 		if !bf.bitset.Test(index) {
-			// Хотя бы один бит не установлен - элемент точно не в фильтре
+			// At least one bit is not set - element is definitely not in the filter
 			if bf.metrics != nil {
 				bf.metrics.RecordTest(false)
 			}
@@ -262,22 +262,22 @@ func (bf *BloomFilter) Test(data []byte) bool {
 		}
 	}
 
-	// Все биты установлены - элемент возможно в фильтре
+	// All bits are set - element is possibly in the filter
 	if bf.metrics != nil {
 		bf.metrics.RecordTest(true)
 	}
 	return true
 }
 
-// TestString проверяет, возможно ли строка находится в фильтре (удобный wrapper для Test)
+// TestString checks if a string is possibly in the filter (convenient wrapper for Test)
 func (bf *BloomFilter) TestString(s string) bool {
 	return bf.Test([]byte(s))
 }
 
-// Reset очищает фильтр, удаляя все элементы.
+// Reset clears the filter, removing all elements.
 //
-// После Reset фильтр возвращается в начальное состояние.
-// Все предыдущие Add операции "забываются".
+// After Reset, the filter returns to its initial state.
+// All previous Add operations are "forgotten".
 func (bf *BloomFilter) Reset() {
 	if bf.threadSafe {
 		bf.mu.Lock()
@@ -294,10 +294,10 @@ func (bf *BloomFilter) Reset() {
 	bf.logger.Info("bloom filter reset")
 }
 
-// Stats возвращает детальную статистику фильтра.
+// Stats returns detailed filter statistics.
 //
-// Включает параметры фильтра, фактическое использование,
-// оценки вероятности false positive и операционные метрики (если включены).
+// Includes filter parameters, actual usage,
+// estimated false positive probability, and operational metrics (if enabled).
 func (bf *BloomFilter) Stats() Stats {
 	if bf.threadSafe {
 		bf.mu.RLock()
@@ -308,17 +308,17 @@ func (bf *BloomFilter) Stats() Stats {
 	bitsSet := bf.bitset.Count()
 	loadFactor := float64(bitsSet) / float64(bf.m)
 
-	// Теоретическая вероятность FP на основе параметров
+	// Theoretical FP based on parameters
 	var expectedFP float64
 	if bf.config.Capacity > 0 {
 		expectedFP = EstimateFalsePositiveRate(bf.m, bf.k, bf.config.Capacity)
 	} else {
-		// Если capacity не был указан, используем фактический count
+		// If capacity was not specified, use actual count
 		expectedFP = EstimateFalsePositiveRate(bf.m, bf.k, count)
 	}
 
-	// Оценка FP на основе фактической заполненности
-	// Формула: FP ≈ (bitsSet/m)^k
+	// Estimated FP based on actual load
+	// Formula: FP ≈ (bitsSet/m)^k
 	estimatedFP := math.Pow(loadFactor, float64(bf.k))
 
 	stats := Stats{
@@ -334,7 +334,7 @@ func (bf *BloomFilter) Stats() Stats {
 		HasherName:  bf.hasher.Name(),
 	}
 
-	// Добавляем операционные метрики если они включены
+	// Add operational metrics if enabled
 	if bf.metrics != nil {
 		stats.TotalAdds = bf.metrics.GetAdds()
 		stats.TotalTests = bf.metrics.GetTests()

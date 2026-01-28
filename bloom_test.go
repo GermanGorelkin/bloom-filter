@@ -159,7 +159,7 @@ func TestBloomFilter_Test(t *testing.T) {
 func TestBloomFilter_NoFalseNegatives(t *testing.T) {
 	bf, _ := New(1000, 0.01)
 
-	// Добавляем элементы
+	// Add elements
 	elements := []string{
 		"apple", "banana", "cherry", "date", "elderberry",
 		"fig", "grape", "honeydew", "kiwi", "lemon",
@@ -169,7 +169,7 @@ func TestBloomFilter_NoFalseNegatives(t *testing.T) {
 		bf.AddString(elem)
 	}
 
-	// Проверяем, что все добавленные элементы находятся
+	// Check that all added elements are found
 	for _, elem := range elements {
 		if !bf.TestString(elem) {
 			t.Errorf("False negative for element: %s", elem)
@@ -178,22 +178,22 @@ func TestBloomFilter_NoFalseNegatives(t *testing.T) {
 }
 
 func TestBloomFilter_FalsePositiveRate(t *testing.T) {
-	// Создаем фильтр с известными параметрами
+	// Create filter with known parameters
 	capacity := uint64(1000)
 	targetFP := 0.01
 	bf, _ := New(capacity, targetFP)
 
-	// Добавляем capacity элементов
+	// Add capacity elements
 	for i := uint64(0); i < capacity; i++ {
 		bf.AddString(fmt.Sprintf("element-%d", i))
 	}
 
-	// Проверяем элементы, которых нет в фильтре
+	// Check elements that are not in the filter
 	numTests := 10000
 	falsePositives := 0
 
 	for i := 0; i < numTests; i++ {
-		// Используем другой префикс для гарантии отсутствия
+		// Use a different prefix to ensure absence
 		if bf.TestString(fmt.Sprintf("nonexistent-%d", i)) {
 			falsePositives++
 		}
@@ -201,7 +201,7 @@ func TestBloomFilter_FalsePositiveRate(t *testing.T) {
 
 	actualFP := float64(falsePositives) / float64(numTests)
 
-	// FP rate должен быть близок к целевому (допускаем 5x отклонение)
+	// FP rate should be close to target (allow 5x deviation)
 	if actualFP > targetFP*5 {
 		t.Errorf("FP rate = %.4f, want < %.4f (target: %.4f)",
 			actualFP, targetFP*5, targetFP)
@@ -214,7 +214,7 @@ func TestBloomFilter_FalsePositiveRate(t *testing.T) {
 func TestBloomFilter_Reset(t *testing.T) {
 	bf, _ := New(1000, 0.01)
 
-	// Добавляем элементы
+	// Add elements
 	for i := 0; i < 100; i++ {
 		bf.AddString(fmt.Sprintf("elem-%d", i))
 	}
@@ -224,7 +224,7 @@ func TestBloomFilter_Reset(t *testing.T) {
 		t.Errorf("Count before reset = %d, want 100", stats.Count)
 	}
 
-	// Сбрасываем фильтр
+	// Reset the filter
 	bf.Reset()
 
 	stats = bf.Stats()
@@ -235,7 +235,7 @@ func TestBloomFilter_Reset(t *testing.T) {
 		t.Errorf("BitsSet after reset = %d, want 0", stats.BitsSet)
 	}
 
-	// Проверяем, что ранее добавленные элементы больше не находятся
+	// Check that previously added elements are no longer found
 	for i := 0; i < 100; i++ {
 		if bf.TestString(fmt.Sprintf("elem-%d", i)) {
 			t.Errorf("Element elem-%d still found after reset", i)
@@ -246,7 +246,7 @@ func TestBloomFilter_Reset(t *testing.T) {
 func TestBloomFilter_Stats(t *testing.T) {
 	bf, _ := New(1000, 0.01)
 
-	// Добавляем элементы
+	// Add elements
 	numElements := 500
 	for i := 0; i < numElements; i++ {
 		bf.AddString(fmt.Sprintf("elem-%d", i))
@@ -267,11 +267,11 @@ func TestBloomFilter_Stats(t *testing.T) {
 	})
 
 	t.Run("estimated FP increases with elements", func(t *testing.T) {
-		// Создаем пустой фильтр для сравнения
+		// Create an empty filter for comparison
 		bf2, _ := New(1000, 0.01)
 		emptyStats := bf2.Stats()
 
-		// Заполненный фильтр должен иметь больший FP rate
+		// Filled filter should have a higher FP rate
 		if stats.EstimatedFP <= emptyStats.EstimatedFP {
 			t.Errorf("EstimatedFP should increase with elements")
 		}
@@ -292,7 +292,7 @@ func TestBloomFilter_Stats(t *testing.T) {
 func TestBloomFilter_WithMetrics(t *testing.T) {
 	bf, _ := New(1000, 0.01, WithMetrics())
 
-	// Выполняем операции
+	// Perform operations
 	bf.AddString("test1")
 	bf.AddString("test2")
 	bf.TestString("test1") // true
@@ -312,7 +312,7 @@ func TestBloomFilter_WithMetrics(t *testing.T) {
 	}
 }
 
-// Тесты на concurrent access
+// Concurrent access tests
 func TestBloomFilter_ConcurrentAdd(t *testing.T) {
 	bf, _ := New(10000, 0.01)
 
@@ -342,7 +342,7 @@ func TestBloomFilter_ConcurrentAdd(t *testing.T) {
 func TestBloomFilter_ConcurrentTest(t *testing.T) {
 	bf, _ := New(10000, 0.01)
 
-	// Предварительно добавляем элементы
+	// Pre-add elements
 	for i := 0; i < 1000; i++ {
 		bf.AddString(fmt.Sprintf("elem-%d", i))
 	}
@@ -356,7 +356,7 @@ func TestBloomFilter_ConcurrentTest(t *testing.T) {
 		go func(id int) {
 			defer wg.Done()
 			for j := 0; j < testsPerGoroutine; j++ {
-				// Проверяем существующие элементы
+				// Check existing elements
 				bf.TestString(fmt.Sprintf("elem-%d", j))
 			}
 		}(i)
@@ -395,8 +395,8 @@ func TestBloomFilter_ConcurrentMixed(t *testing.T) {
 	wg.Wait()
 }
 
-// Тест с race detector
-// Запустите: go test -race
+// Race detector test
+// Run: go test -race
 func TestBloomFilter_RaceDetector(t *testing.T) {
 	bf, _ := New(1000, 0.01)
 
@@ -431,7 +431,7 @@ func TestBloomFilter_RaceDetector(t *testing.T) {
 	}
 }
 
-// Бенчмарки
+// Benchmarks
 func BenchmarkBloomFilter_Add(b *testing.B) {
 	bf, _ := New(uint64(b.N), 0.01)
 	data := []byte("benchmark-test-data")
@@ -445,7 +445,7 @@ func BenchmarkBloomFilter_Add(b *testing.B) {
 func BenchmarkBloomFilter_Test(b *testing.B) {
 	bf, _ := New(10000, 0.01)
 
-	// Предварительно добавляем элементы
+	// Pre-add elements
 	for i := 0; i < 5000; i++ {
 		bf.AddString(fmt.Sprintf("elem-%d", i))
 	}
@@ -472,7 +472,7 @@ func BenchmarkBloomFilter_AddParallel(b *testing.B) {
 func BenchmarkBloomFilter_TestParallel(b *testing.B) {
 	bf, _ := New(10000, 0.01)
 
-	// Предварительно добавляем элементы
+	// Pre-add elements
 	for i := 0; i < 5000; i++ {
 		bf.AddString(fmt.Sprintf("elem-%d", i))
 	}

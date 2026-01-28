@@ -11,13 +11,13 @@ func main() {
 	fmt.Println("=== Basic Bloom Filter Example ===")
 	fmt.Println()
 
-	// Создание фильтра для 10000 элементов с 1% вероятностью false positive
+	// Create a filter for 10000 elements with 1% false positive probability
 	bf, err := bloom.New(10000, 0.01)
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	// Добавление элементов
+	// Adding elements
 	fmt.Println("Adding elements...")
 	users := []string{
 		"user:alice@example.com",
@@ -33,14 +33,14 @@ func main() {
 		fmt.Printf("  Added: %s\n", user)
 	}
 
-	// Проверка существующих элементов
+	// Testing existing elements
 	fmt.Println("\nTesting existing elements:")
 	for _, user := range users {
 		exists := bf.TestString(user)
 		fmt.Printf("  %s: %v\n", user, exists)
 	}
 
-	// Проверка несуществующих элементов
+	// Testing non-existent elements
 	fmt.Println("\nTesting non-existent elements:")
 	nonExistent := []string{
 		"user:eve@example.com",
@@ -52,7 +52,7 @@ func main() {
 		fmt.Printf("  %s: %v\n", user, exists)
 	}
 
-	// Получение статистики
+	// Getting statistics
 	fmt.Println("\n=== Filter Statistics ===")
 	stats := bf.Stats()
 	fmt.Printf("Capacity:       %d\n", stats.Capacity)

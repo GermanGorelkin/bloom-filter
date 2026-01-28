@@ -12,7 +12,7 @@ func main() {
 	fmt.Println("=== Custom Hasher Example ===")
 	fmt.Println()
 
-	// Пример 1: Использование встроенного FNV hasher
+	// Example 1: Using built-in FNV hasher
 	fmt.Println("Example 1: Using FNV hasher")
 	bf1, err := bloom.New(10000, 0.01,
 		bloom.WithHasher(bloom.NewFNVHasher()),
@@ -26,7 +26,7 @@ func main() {
 	fmt.Printf("  Hasher: %s\n", stats1.HasherName)
 	fmt.Printf("  Test('test'): %v\n\n", bf1.TestString("test"))
 
-	// Пример 2: Использование xxHash (самый быстрый)
+	// Example 2: Using xxHash (fastest)
 	fmt.Println("Example 2: Using xxHash (fastest)")
 	bf2, err := bloom.New(10000, 0.01,
 		bloom.WithHasher(bloom.NewXXHasher()),
@@ -40,20 +40,20 @@ func main() {
 	fmt.Printf("  Hasher: %s\n", stats2.HasherName)
 	fmt.Printf("  Test('test'): %v\n\n", bf2.TestString("test"))
 
-	// Пример 3: Кастомная хэш-функция
+	// Example 3: Custom hash function (CRC32)
 	fmt.Println("Example 3: Custom hash function (CRC32)")
 
-	// Создаем кастомный hasher на основе CRC32
+	// Create a custom hasher based on CRC32
 	customHasher := bloom.NewCustomHasher("crc32", func(data []byte, k uint) []uint64 {
-		// Используем CRC32 для генерации базовых хэшей
+		// Use CRC32 to generate base hashes
 		crc32Table := crc32.MakeTable(crc32.IEEE)
 		hash1 := uint64(crc32.Checksum(data, crc32Table))
 
-		// Для второго хэша добавляем префикс
+		// For the second hash, add a prefix
 		prefixed := append([]byte{0xFF}, data...)
 		hash2 := uint64(crc32.Checksum(prefixed, crc32Table))
 
-		// Генерируем k хэшей из двух базовых
+		// Generate k hashes from two base hashes
 		hashes := make([]uint64, k)
 		for i := uint(0); i < k; i++ {
 			hashes[i] = hash1 + uint64(i)*hash2
@@ -73,7 +73,7 @@ func main() {
 	fmt.Printf("  Hasher: %s\n", stats3.HasherName)
 	fmt.Printf("  Test('test'): %v\n\n", bf3.TestString("test"))
 
-	// Сравнение производительности (простой тест)
+	// Performance comparison (simple test)
 	fmt.Println("=== Performance Comparison ===")
 
 	hashers := []struct {
@@ -95,12 +95,12 @@ func main() {
 	for _, h := range hashers {
 		bf, _ := bloom.New(uint64(numElements), 0.01, bloom.WithHasher(h.hasher))
 
-		// Добавляем все элементы
+		// Add all elements
 		for _, elem := range data {
 			bf.AddString(elem)
 		}
 
-		// Проверяем все элементы
+		// Test all elements
 		for _, elem := range data {
 			bf.TestString(elem)
 		}

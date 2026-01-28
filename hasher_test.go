@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// Тестовые данные
+// Test data
 var testData = [][]byte{
 	[]byte("hello"),
 	[]byte("world"),
@@ -53,7 +53,7 @@ func TestMurmurHasher_Hash(t *testing.T) {
 	t.Run("generates different hashes within same data", func(t *testing.T) {
 		hashes := hasher.Hash([]byte("test"), 10)
 
-		// Проверяем, что хэши различаются
+		// Check that hashes are different
 		seen := make(map[uint64]bool)
 		for _, h := range hashes {
 			if seen[h] {
@@ -228,7 +228,7 @@ func TestCustomHasher(t *testing.T) {
 	})
 }
 
-// Тест распределения хэшей (проверка качества)
+// Hash distribution test (quality check)
 func TestHashDistribution(t *testing.T) {
 	hashers := []Hasher{
 		NewMurmurHasher(),
@@ -238,10 +238,10 @@ func TestHashDistribution(t *testing.T) {
 
 	for _, hasher := range hashers {
 		t.Run(hasher.Name(), func(t *testing.T) {
-			m := uint64(1000) // размер битового массива
+			m := uint64(1000) // bitset size
 			counts := make([]int, m)
 
-			// Генерируем больше тестовых данных для проверки распределения
+			// Generate more test data to check distribution
 			numSamples := 1000
 			for i := 0; i < numSamples; i++ {
 				data := []byte(fmt.Sprintf("test-data-%d", i))
@@ -252,7 +252,7 @@ func TestHashDistribution(t *testing.T) {
 				}
 			}
 
-			// Подсчитываем статистику распределения
+			// Calculate distribution statistics
 			total := 0
 			nonZero := 0
 			for _, count := range counts {
@@ -262,9 +262,9 @@ func TestHashDistribution(t *testing.T) {
 				}
 			}
 
-			// Проверяем, что распределение не слишком плохое
-			// Для 1000 samples * 5 hashes = 5000 total hashes на 1000 buckets
-			// Ожидаем использование хотя бы 90% buckets
+			// Check that distribution is not too bad
+			// For 1000 samples * 5 hashes = 5000 total hashes per 1000 buckets
+			// Expect at least 90% bucket utilization
 			utilizationRate := float64(nonZero) / float64(m)
 			if utilizationRate < 0.90 {
 				t.Errorf("poor hash distribution: only %.2f%% buckets used", utilizationRate*100)
@@ -276,7 +276,7 @@ func TestHashDistribution(t *testing.T) {
 	}
 }
 
-// Бенчмарки для сравнения производительности хэшеров
+// Benchmarks for comparing hasher performance
 func BenchmarkMurmurHasher(b *testing.B) {
 	hasher := NewMurmurHasher()
 	data := []byte("benchmark test data for bloom filter")
@@ -346,7 +346,7 @@ func BenchmarkXXHasher(b *testing.B) {
 	})
 }
 
-// Сравнительный бенчмарк всех хэшеров
+// Comparative benchmark of all hashers
 func BenchmarkHasherComparison(b *testing.B) {
 	data := []byte("benchmark test data for bloom filter")
 	k := uint(7)
@@ -369,7 +369,7 @@ func BenchmarkHasherComparison(b *testing.B) {
 	}
 }
 
-// Бенчмарк с разными размерами данных
+// Benchmark with different data sizes
 func BenchmarkHasherDataSizes(b *testing.B) {
 	hasher := NewMurmurHasher()
 	k := uint(7)

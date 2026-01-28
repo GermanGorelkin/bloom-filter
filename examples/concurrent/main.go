@@ -13,7 +13,7 @@ func main() {
 	fmt.Println("=== Concurrent Bloom Filter Example ===")
 	fmt.Println()
 
-	// Создание thread-safe фильтра
+	// Create a thread-safe filter
 	bf, err := bloom.New(100000, 0.01)
 	if err != nil {
 		log.Fatal(err)
@@ -27,7 +27,7 @@ func main() {
 	fmt.Printf("Starting %d writers and %d readers...\n\n", numWriters, numReaders)
 	start := time.Now()
 
-	// Запускаем writers (concurrent adds)
+	// Start writers (concurrent adds)
 	for i := 0; i < numWriters; i++ {
 		wg.Add(1)
 		go func(writerID int) {
@@ -43,7 +43,7 @@ func main() {
 		}(i)
 	}
 
-	// Запускаем readers (concurrent tests)
+	// Start readers (concurrent tests)
 	for i := 0; i < numReaders; i++ {
 		wg.Add(1)
 		go func(readerID int) {
@@ -52,7 +52,7 @@ func main() {
 			notFound := 0
 
 			for j := 0; j < itemsPerWriter*2; j++ {
-				// Проверяем как существующие, так и несуществующие элементы
+				// Check both existing and non-existent elements
 				key := fmt.Sprintf("reader-%d:check-%d", readerID, j)
 				if bf.TestString(key) {
 					found++
@@ -64,13 +64,13 @@ func main() {
 		}(i)
 	}
 
-	// Ждем завершения всех горутин
+	// Wait for all goroutines to complete
 	wg.Wait()
 	elapsed := time.Since(start)
 
 	fmt.Printf("\nAll goroutines completed in %v\n", elapsed)
 
-	// Финальная статистика
+	// Final Statistics
 	stats := bf.Stats()
 	fmt.Println("\n=== Final Statistics ===")
 	fmt.Printf("Total elements: %d\n", stats.Count)
@@ -78,7 +78,7 @@ func main() {
 	fmt.Printf("Load factor:    %.4f\n", stats.LoadFactor)
 	fmt.Printf("Memory usage:   %.2f KB\n", float64(stats.MemoryBytes)/1024)
 
-	// Проверяем, что все добавленные элементы действительно в фильтре
+	// Verify that all added elements are actually in the filter
 	fmt.Println("\n=== Verification ===")
 	missingCount := 0
 	for i := 0; i < numWriters; i++ {

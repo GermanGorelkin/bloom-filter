@@ -47,7 +47,7 @@ func TestOptimalM(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := OptimalM(tt.n, tt.p)
-			// Допускаем погрешность ±1 из-за округления
+			// Allow ±1 error due to rounding
 			if diff := math.Abs(float64(got) - float64(tt.want)); diff > 1 {
 				t.Errorf("OptimalM(%d, %f) = %d, want %d (diff: %f)", tt.n, tt.p, got, tt.want, diff)
 			}
@@ -84,13 +84,13 @@ func TestOptimalK(t *testing.T) {
 			name: "edge case: n=0",
 			n:    0,
 			m:    1000,
-			want: 1, // защита от деления на 0
+			want: 1, // protect against division by 0
 		},
 		{
 			name: "edge case: result would be 0",
 			n:    1000000,
 			m:    100,
-			want: 1, // минимум 1
+			want: 1, // minimum 1
 		},
 	}
 
@@ -131,29 +131,29 @@ func TestEstimateFalsePositiveRate(t *testing.T) {
 			m:    10000,
 			k:    5,
 			n:    0,
-			want: 0.0, // 0 элементов = 0 FP
+			want: 0.0, // 0 elements = 0 FP
 		},
 		{
 			name: "edge case: m=0",
 			m:    0,
 			k:    5,
 			n:    100,
-			want: 1.0, // максимальная вероятность FP
+			want: 1.0, // max FP probability
 		},
 		{
 			name: "edge case: k=0",
 			m:    10000,
 			k:    0,
 			n:    100,
-			want: 1.0, // максимальная вероятность FP
+			want: 1.0, // max FP probability
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			got := EstimateFalsePositiveRate(tt.m, tt.k, tt.n)
-			// Допускаем погрешность ±20% для нормальных случаев
-			// или точное совпадение для edge cases
+			// Allow ±20% error for normal cases
+			// or exact match for edge cases
 			if tt.want == 0.0 || tt.want == 1.0 {
 				if math.Abs(got-tt.want) > 0.0001 {
 					t.Errorf("EstimateFalsePositiveRate(%d, %d, %d) = %f, want %f",
@@ -183,14 +183,14 @@ func TestEstimateCapacity(t *testing.T) {
 			m:    9586,
 			k:    7,
 			p:    0.01,
-			want: 1000, // примерно
+			want: 1000, // approximately
 		},
 		{
 			name: "m=95851, k=7, p=0.01",
 			m:    95851,
 			k:    7,
 			p:    0.01,
-			want: 10000, // примерно
+			want: 10000, // approximately
 		},
 		{
 			name: "edge case: p=0",
@@ -219,12 +219,12 @@ func TestEstimateCapacity(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got := EstimateCapacity(tt.m, tt.p)
 			if tt.want == 0 {
-				// Edge cases должны возвращать 0
+				// Edge cases should return 0
 				if got != 0 {
 					t.Errorf("EstimateCapacity(%d, %d, %f) = %d, want 0", tt.m, tt.k, tt.p, got)
 				}
 			} else {
-				// Допускаем погрешность ±20%
+				// Allow ±20% error
 				diff := math.Abs(float64(got)-float64(tt.want)) / float64(tt.want)
 				if diff > 0.2 {
 					t.Errorf("EstimateCapacity(%d, %d, %f) = %d, want %d (diff: %.2f%%)",
@@ -278,7 +278,7 @@ func TestMemorySize(t *testing.T) {
 	}
 }
 
-// Бенчмарки
+// Benchmarks
 func BenchmarkOptimalM(b *testing.B) {
 	for i := 0; i < b.N; i++ {
 		OptimalM(10000, 0.01)

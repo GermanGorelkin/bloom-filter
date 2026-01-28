@@ -1,51 +1,51 @@
 package bloom
 
-// Config содержит параметры конфигурации для создания Bloom фильтра
+// Config contains configuration parameters for creating a Bloom filter
 type Config struct {
-	// Capacity - ожидаемое количество элементов
+	// Capacity - expected number of elements
 	Capacity uint64
 
-	// FalsePositive - желаемая вероятность ложных срабатываний (должна быть между 0 и 1)
+	// FalsePositive - desired false positive probability (must be between 0 and 1)
 	FalsePositive float64
 
-	// M - размер битового массива в битах (если указано, используется вместо автоматического расчета)
+	// M - bitset size in bits (if specified, used instead of automatic calculation)
 	M uint64
 
-	// K - количество хэш-функций (если указано, используется вместо автоматического расчета)
+	// K - number of hash functions (if specified, used instead of automatic calculation)
 	K uint
 
-	// Hasher - хэш-функция для использования (по умолчанию MurmurHasher)
+	// Hasher - hash function to use (default is MurmurHasher)
 	Hasher Hasher
 
-	// ThreadSafe - использовать ли встроенную синхронизацию (по умолчанию true)
+	// ThreadSafe - whether to use built-in synchronization (default is true)
 	ThreadSafe bool
 
-	// EnableMetrics - включить ли сбор метрик (по умолчанию false)
+	// EnableMetrics - whether to enable metric collection (default is false)
 	EnableMetrics bool
 
-	// Logger - логгер для использования (по умолчанию NoOpLogger)
+	// Logger - logger to use (default is NoOpLogger)
 	Logger Logger
 }
 
-// Option определяет функцию для конфигурирования Bloom фильтра
+// Option defines a function for configuring the Bloom filter
 type Option func(*Config)
 
-// WithCapacity устанавливает ожидаемое количество элементов
+// WithCapacity sets the expected number of elements
 func WithCapacity(capacity uint64) Option {
 	return func(c *Config) {
 		c.Capacity = capacity
 	}
 }
 
-// WithFalsePositive устанавливает желаемую вероятность ложных срабатываний
+// WithFalsePositive sets the desired false positive probability
 func WithFalsePositive(fp float64) Option {
 	return func(c *Config) {
 		c.FalsePositive = fp
 	}
 }
 
-// WithSize устанавливает размер битового массива и количество хэш-функций явно.
-// Используйте эту опцию для полного контроля над параметрами фильтра.
+// WithSize sets the bitset size and number of hash functions explicitly.
+// Use this option for full control over filter parameters.
 func WithSize(m uint64, k uint) Option {
 	return func(c *Config) {
 		c.M = m
@@ -53,63 +53,63 @@ func WithSize(m uint64, k uint) Option {
 	}
 }
 
-// WithHasher устанавливает хэш-функцию для использования
+// WithHasher sets the hash function to use
 //
-// Доступные реализации:
-//   - NewMurmurHasher() - по умолчанию, лучший баланс скорости и качества
-//   - NewFNVHasher() - быстрый, хорош для коротких строк
-//   - NewXXHasher() - очень быстрый, отличное распределение
-//   - NewCustomHasher() - для своих реализаций
+// Available implementations:
+//   - NewMurmurHasher() - default, best balance of speed and quality
+//   - NewFNVHasher() - fast, good for short strings
+//   - NewXXHasher() - very fast, excellent distribution
+//   - NewCustomHasher() - for custom implementations
 func WithHasher(hasher Hasher) Option {
 	return func(c *Config) {
 		c.Hasher = hasher
 	}
 }
 
-// WithThreadSafe включает/выключает встроенную синхронизацию.
-// По умолчанию true (thread-safe).
-// Отключайте только если вы уверены, что фильтр будет использоваться
-// только из одной горутины или у вас есть внешняя синхронизация.
+// WithThreadSafe enables/disables built-in synchronization.
+// Default is true (thread-safe).
+// Disable only if you are sure that the filter will be used
+// from only one goroutine or if you have external synchronization.
 func WithThreadSafe(enabled bool) Option {
 	return func(c *Config) {
 		c.ThreadSafe = enabled
 	}
 }
 
-// WithMetrics включает сбор детальных метрик операций.
-// Метрики включают счетчики Add/Test операций и позволяют
-// анализировать использование фильтра.
+// WithMetrics enables collection of detailed operation metrics.
+// Metrics include Add/Test operation counters and allow
+// analyzing filter usage.
 func WithMetrics() Option {
 	return func(c *Config) {
 		c.EnableMetrics = true
 	}
 }
 
-// WithLogger устанавливает логгер для использования
+// WithLogger sets the logger to use
 //
-// Доступные реализации:
-//   - &NoOpLogger{} - по умолчанию, ничего не логирует
-//   - NewStdLogger(level) - простой логгер в stdout
-//   - Ваша реализация интерфейса Logger
+// Available implementations:
+//   - &NoOpLogger{} - default, logs nothing
+//   - NewStdLogger(level) - simple logger to stdout
+//   - Your implementation of the Logger interface
 func WithLogger(logger Logger) Option {
 	return func(c *Config) {
 		c.Logger = logger
 	}
 }
 
-// defaultConfig возвращает конфигурацию по умолчанию
+// defaultConfig returns the default configuration
 func defaultConfig() *Config {
 	return &Config{
 		ThreadSafe:    true,
 		EnableMetrics: false,
 		Logger:        &NoOpLogger{},
-		Hasher:        nil, // будет установлен MurmurHasher при создании фильтра
+		Hasher:        nil, // MurmurHasher will be set when creating the filter
 	}
 }
 
-// validate проверяет корректность конфигурации
+// validate checks the configuration correctness
 func (c *Config) validate() error {
-	// Если заданы явные параметры M и K
+	// If explicit parameters M and K are set
 	if c.M > 0 || c.K > 0 {
 		if c.M == 0 {
 			return ErrInvalidParameters
@@ -117,11 +117,11 @@ func (c *Config) validate() error {
 		if c.K == 0 {
 			return ErrInvalidParameters
 		}
-		// Явные параметры имеют приоритет, Capacity и FalsePositive не проверяем
+		// Explicit parameters take precedence, Capacity and FalsePositive are not checked
 		return nil
 	}
 
-	// Иначе проверяем Capacity и FalsePositive для автоматического расчета
+	// Otherwise check Capacity and FalsePositive for automatic calculation
 	if c.Capacity == 0 {
 		return ErrInvalidCapacity
 	}
@@ -133,14 +133,14 @@ func (c *Config) validate() error {
 	return nil
 }
 
-// calculateParameters вычисляет M и K на основе Capacity и FalsePositive
+// calculateParameters calculates M and K based on Capacity and FalsePositive
 func (c *Config) calculateParameters() {
-	// Если M и K уже заданы явно, не пересчитываем
+	// If M and K are already explicitly set, do not recalculate
 	if c.M > 0 && c.K > 0 {
 		return
 	}
 
-	// Автоматический расчет оптимальных параметров
+	// Automatic calculation of optimal parameters
 	c.M = OptimalM(c.Capacity, c.FalsePositive)
 	c.K = OptimalK(c.Capacity, c.M)
 }

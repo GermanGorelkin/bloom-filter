@@ -2,31 +2,31 @@ package bloom
 
 import "math"
 
-// OptimalM вычисляет оптимальный размер битового массива (m) на основе
-// ожидаемого количества элементов (n) и желаемой вероятности ложных срабатываний (p).
+// OptimalM calculates the optimal bitset size (m) based on
+// the expected number of elements (n) and the desired false positive probability (p).
 //
-// Формула: m = -n * ln(p) / (ln(2)^2)
+// Formula: m = -n * ln(p) / (ln(2)^2)
 //
-// Параметры:
-//   - n: ожидаемое количество элементов
-//   - p: желаемая вероятность false positive (должна быть между 0 и 1)
+// Parameters:
+//   - n: expected number of elements
+//   - p: desired false positive probability (must be between 0 and 1)
 //
-// Возвращает размер битового массива в битах.
+// Returns the bitset size in bits.
 func OptimalM(n uint64, p float64) uint64 {
 	m := -float64(n) * math.Log(p) / (math.Ln2 * math.Ln2)
 	return uint64(math.Ceil(m))
 }
 
-// OptimalK вычисляет оптимальное количество хэш-функций (k) на основе
-// ожидаемого количества элементов (n) и размера битового массива (m).
+// OptimalK calculates the optimal number of hash functions (k) based on
+// the expected number of elements (n) and the bitset size (m).
 //
-// Формула: k = (m/n) * ln(2)
+// Formula: k = (m/n) * ln(2)
 //
-// Параметры:
-//   - n: ожидаемое количество элементов
-//   - m: размер битового массива в битах
+// Parameters:
+//   - n: expected number of elements
+//   - m: bitset size in bits
 //
-// Возвращает оптимальное количество хэш-функций.
+// Returns the optimal number of hash functions.
 func OptimalK(n, m uint64) uint {
 	if n == 0 {
 		return 1
@@ -39,17 +39,17 @@ func OptimalK(n, m uint64) uint {
 	return result
 }
 
-// EstimateFalsePositiveRate оценивает вероятность false positive для
-// заданных параметров фильтра.
+// EstimateFalsePositiveRate estimates the false positive probability for
+// the given filter parameters.
 //
-// Формула: p = (1 - e^(-kn/m))^k
+// Formula: p = (1 - e^(-kn/m))^k
 //
-// Параметры:
-//   - m: размер битового массива в битах
-//   - k: количество хэш-функций
-//   - n: количество добавленных элементов
+// Parameters:
+//   - m: bitset size in bits
+//   - k: number of hash functions
+//   - n: number of added elements
 //
-// Возвращает оценку вероятности false positive.
+// Returns the estimated false positive probability.
 func EstimateFalsePositiveRate(m uint64, k uint, n uint64) float64 {
 	if m == 0 || k == 0 {
 		return 1.0
@@ -59,18 +59,17 @@ func EstimateFalsePositiveRate(m uint64, k uint, n uint64) float64 {
 	return math.Pow(1-math.Exp(exponent), float64(k))
 }
 
-// EstimateCapacity оценивает максимальное количество элементов,
-// которое можно добавить в фильтр для достижения заданной вероятности false positive.
+// EstimateCapacity estimates the maximum number of elements
+// that can be added to the filter to achieve the specified false positive probability.
 //
-// Обратная формула от OptimalM:
+// Inverse formula of OptimalM:
 // n = -m * (ln(2)^2) / ln(p)
 //
-// Параметры:
-//   - m: размер битового массива в битах
-//   - k: количество хэш-функций
-//   - p: желаемая вероятность false positive
+// Parameters:
+//   - m: bitset size in bits
+//   - p: desired false positive probability
 //
-// Возвращает оценку максимальной емкости.
+// Returns the estimated maximum capacity.
 func EstimateCapacity(m uint64, p float64) uint64 {
 	if p <= 0 || p >= 1 {
 		return 0
@@ -80,10 +79,10 @@ func EstimateCapacity(m uint64, p float64) uint64 {
 	return uint64(math.Ceil(n))
 }
 
-// MemorySize возвращает размер памяти в байтах, необходимый для
-// битового массива размером m бит.
+// MemorySize returns the memory size in bytes required for
+// a bitset of size m bits.
 func MemorySize(m uint64) uint64 {
-	// Округляем вверх до целого числа uint64 слов
+	// Round up to integer number of uint64 words
 	words := (m + 63) / 64
-	return words * 8 // 8 байт на uint64
+	return words * 8 // 8 bytes per uint64
 }

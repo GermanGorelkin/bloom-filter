@@ -4,21 +4,21 @@
 [![Go Report Card](https://goreportcard.com/badge/github.com/germangorelkin/bloom-filter)](https://goreportcard.com/report/github.com/germangorelkin/bloom-filter)
 [![codecov](https://codecov.io/gh/germangorelkin/bloom-filter/branch/main/graph/badge.svg)](https://codecov.io/gh/germangorelkin/bloom-filter)
 
-Высокопроизводительная и гибкая библиотека Bloom Filter для Go с поддержкой concurrent access, метрик и расширяемой архитектурой.
+High-performance and flexible Bloom Filter library for Go with concurrent access support, metrics, and extensible architecture.
 
-## Особенности
+## Features
 
-- ✅ **Thread-Safe**: Встроенная синхронизация для безопасного использования в concurrent окружении
-- ⚡ **Высокая производительность**: ~30-40 ns/op для Add/Test операций
-- 🎯 **Точные расчеты**: Автоматический расчет оптимальных параметров для заданной capacity и FP rate
-- 🔧 **Гибкая конфигурация**: Option pattern для настройки всех аспектов фильтра
-- 📊 **Метрики**: Опциональный сбор детальной статистики операций
-- 🔌 **Расширяемость**: Интерфейсы для кастомных хэш-функций и битовых массивов
-- 🚀 **Множество хэшеров**: MurmurHash3 (default), FNV-1a, xxHash, или свой
-- 📝 **Логирование**: Pluggable логирование через интерфейс Logger
-- ✨ **87.6% test coverage**: Comprehensive тесты включая concurrent и race detector
+- ✅ **Thread-Safe**: Built-in synchronization for safe use in concurrent environments
+- ⚡ **High Performance**: ~30-40 ns/op for Add/Test operations
+- 🎯 **Accurate Calculations**: Automatic calculation of optimal parameters for a given capacity and FP rate
+- 🔧 **Flexible Configuration**: Option pattern for configuring all aspects of the filter
+- 📊 **Metrics**: Optional collection of detailed operation statistics
+- 🔌 **Extensibility**: Interfaces for custom hash functions and bitsets
+- 🚀 **Multiple Hashers**: MurmurHash3 (default), FNV-1a, xxHash, or custom
+- 📝 **Logging**: Pluggable logging via Logger interface
+- ✨ **87.6% test coverage**: Comprehensive tests including concurrent and race detector checks
 
-## Установка
+## Installation
 
 ```bash
 go get github.com/germangorelkin/bloom-filter
@@ -37,38 +37,38 @@ import (
 )
 
 func main() {
-    // Создание фильтра для 10000 элементов с 1% false positive rate
+    // Create filter for 10000 elements with 1% false positive rate
     bf, err := bloom.New(10000, 0.01)
     if err != nil {
         log.Fatal(err)
     }
     
-    // Добавление элементов
+    // Add elements
     bf.AddString("user@example.com")
     bf.AddString("admin@example.com")
     
-    // Проверка элементов
+    // Test elements
     fmt.Println(bf.TestString("user@example.com"))   // true
-    fmt.Println(bf.TestString("guest@example.com"))  // false (вероятно)
+    fmt.Println(bf.TestString("guest@example.com"))  // false (probably)
     
-    // Статистика
+    // Statistics
     stats := bf.Stats()
     fmt.Printf("Elements: %d, Load: %.2f%%, FP rate: %.4f\n",
         stats.Count, stats.LoadFactor*100, stats.EstimatedFP)
 }
 ```
 
-## Использование
+## Usage
 
-### Создание фильтра
+### Creating a Filter
 
-#### Автоматический расчет параметров
+#### Automatic Parameter Calculation
 
 ```go
-// Базовое создание: capacity и false positive rate
+// Basic creation: capacity and false positive rate
 bf, err := bloom.New(10000, 0.01)
 
-// С дополнительными опциями
+// With additional options
 bf, err := bloom.New(10000, 0.01,
     bloom.WithHasher(bloom.NewXXHasher()),
     bloom.WithMetrics(),
@@ -76,56 +76,56 @@ bf, err := bloom.New(10000, 0.01,
 )
 ```
 
-#### Явное указание параметров
+#### Explicit Parameter Specification
 
 ```go
-// Для полного контроля над размером битового массива и количеством хэшей
-m := uint64(95851)  // размер битового массива
-k := uint(7)        // количество хэш-функций
+// For full control over bitset size and number of hashes
+m := uint64(95851)  // bitset size
+k := uint(7)        // number of hash functions
 
 bf, err := bloom.NewWithSize(m, k)
 ```
 
-### Основные операции
+### Basic Operations
 
 ```go
-// Добавление элементов
+// Add elements
 err := bf.Add([]byte("data"))
 err = bf.AddString("string data")
 
-// Проверка элементов
+// Test elements
 exists := bf.Test([]byte("data"))
 exists = bf.TestString("string data")
 
-// Очистка фильтра
+// Reset filter
 bf.Reset()
 
-// Получение статистики
+// Get statistics
 stats := bf.Stats()
 ```
 
-### Конфигурация
+### Configuration
 
-#### Выбор хэш-функции
+#### Choosing a Hash Function
 
 ```go
-// MurmurHash3 (по умолчанию) - лучший баланс скорости и качества
-bf, _ := bloom.New(10000, 0.01)  // использует MurmurHash3
+// MurmurHash3 (default) - best balance of speed and quality
+bf, _ := bloom.New(10000, 0.01)  // uses MurmurHash3
 
-// FNV-1a - хорош для коротких строк
+// FNV-1a - good for short strings
 bf, _ := bloom.New(10000, 0.01,
     bloom.WithHasher(bloom.NewFNVHasher()),
 )
 
-// xxHash - максимальная производительность
+// xxHash - max performance
 bf, _ := bloom.New(10000, 0.01,
     bloom.WithHasher(bloom.NewXXHasher()),
 )
 
-// Кастомная хэш-функция
+// Custom hash function
 customHasher := bloom.NewCustomHasher("my-hash", func(data []byte, k uint) []uint64 {
     hashes := make([]uint64, k)
-    // ... ваша реализация ...
+    // ... your implementation ...
     return hashes
 })
 
@@ -134,14 +134,14 @@ bf, _ := bloom.New(10000, 0.01,
 )
 ```
 
-#### Включение метрик
+#### Enabling Metrics
 
 ```go
 bf, _ := bloom.New(10000, 0.01,
     bloom.WithMetrics(),
 )
 
-// ... операции ...
+// ... operations ...
 
 stats := bf.Stats()
 fmt.Printf("Total Adds:  %d\n", stats.TotalAdds)
@@ -149,17 +149,17 @@ fmt.Printf("Total Tests: %d\n", stats.TotalTests)
 fmt.Printf("Positive Tests: %d\n", stats.PositiveTests)
 ```
 
-#### Логирование
+#### Logging
 
 ```go
-// Встроенный логгер
+// Built-in logger
 logger := bloom.NewStdLogger(bloom.LevelInfo)
 
 bf, _ := bloom.New(10000, 0.01,
     bloom.WithLogger(logger),
 )
 
-// Или свой логгер, реализующий интерфейс bloom.Logger
+// Or your own logger implementing bloom.Logger interface
 type MyLogger struct{}
 
 func (l *MyLogger) Info(msg string, keysAndValues ...interface{}) {
@@ -181,14 +181,14 @@ bf, _ := bloom.New(10000, 0.01,
 
 ### Concurrent Access
 
-Фильтр thread-safe по умолчанию:
+The filter is thread-safe by default:
 
 ```go
 bf, _ := bloom.New(100000, 0.01)
 
 var wg sync.WaitGroup
 
-// Параллельные writers
+// Concurrent writers
 for i := 0; i < 10; i++ {
     wg.Add(1)
     go func(id int) {
@@ -199,7 +199,7 @@ for i := 0; i < 10; i++ {
     }(i)
 }
 
-// Параллельные readers
+// Concurrent readers
 for i := 0; i < 5; i++ {
     wg.Add(1)
     go func(id int) {
@@ -213,45 +213,45 @@ for i := 0; i < 5; i++ {
 wg.Wait()
 ```
 
-### Статистика
+### Statistics
 
 ```go
 stats := bf.Stats()
 
-// Параметры фильтра
-stats.M           // uint64 - размер битового массива (биты)
-stats.K           // uint   - количество хэш-функций
-stats.Capacity    // uint64 - ожидаемое количество элементов
+// Filter parameters
+stats.M           // uint64 - bitset size (bits)
+stats.K           // uint   - number of hash functions
+stats.Capacity    // uint64 - expected capacity
 
-// Текущее состояние
-stats.Count       // uint64 - количество добавленных элементов
-stats.BitsSet     // uint64 - количество установленных бит
-stats.LoadFactor  // float64 - заполненность (0.0 - 1.0)
+// Current state
+stats.Count       // uint64 - number of added elements
+stats.BitsSet     // uint64 - number of set bits
+stats.LoadFactor  // float64 - load factor (0.0 - 1.0)
 
-// Вероятности false positive
-stats.ExpectedFP  // float64 - теоретическая (на основе параметров)
-stats.EstimatedFP // float64 - оценка на основе фактической заполненности
+// False positive probabilities
+stats.ExpectedFP  // float64 - expected (based on parameters)
+stats.EstimatedFP // float64 - estimated (based on actual load)
 
-// Метрики (если EnableMetrics=true)
-stats.TotalAdds     // uint64 - количество операций Add
-stats.TotalTests    // uint64 - количество операций Test
-stats.PositiveTests // uint64 - количество положительных Test
+// Metrics (if EnableMetrics=true)
+stats.TotalAdds     // uint64 - number of Add operations
+stats.TotalTests    // uint64 - number of Test operations
+stats.PositiveTests // uint64 - number of positive Tests
 
-// Прочее
-stats.MemoryBytes // uint64 - размер в байтах
-stats.HasherName  // string - имя хэш-функции
+// Misc
+stats.MemoryBytes // uint64 - size in bytes
+stats.HasherName  // string - hasher name
 ```
 
-## Примеры
+## Examples
 
-Полные рабочие примеры находятся в директории [examples/](examples/):
+Full working examples are located in the [examples/](examples/) directory:
 
-- [basic](examples/basic/main.go) - базовое использование
+- [basic](examples/basic/main.go) - basic usage
 - [concurrent](examples/concurrent/main.go) - concurrent access
-- [metrics](examples/metrics/main.go) - использование с метриками и логированием
-- [custom_hasher](examples/custom_hasher/main.go) - кастомные хэш-функции
+- [metrics](examples/metrics/main.go) - usage with metrics and logging
+- [custom_hasher](examples/custom_hasher/main.go) - custom hash functions
 
-Запуск примеров:
+Running examples:
 
 ```bash
 cd examples/basic && go run main.go
@@ -260,9 +260,9 @@ cd examples/metrics && go run main.go
 cd examples/custom_hasher && go run main.go
 ```
 
-## Производительность
+## Performance
 
-Бенчмарки на Apple M3 Pro:
+Benchmarks on Apple M3 Pro:
 
 ```
 BenchmarkBloomFilter_Add-12             34968291   33.89 ns/op   64 B/op   1 allocs/op
@@ -276,40 +276,40 @@ BenchmarkHasherComparison/FNV1a-12      23787517   49.62 ns/op   64 B/op   1 all
 BenchmarkHasherComparison/XXHash-12     38551946   31.75 ns/op   64 B/op   1 allocs/op
 ```
 
-### Рекомендации по выбору хэшера:
+### Hasher Selection Recommendations:
 
-- **MurmurHash3** (default) - лучший баланс скорости и качества распределения
-- **xxHash** - максимальная производительность для больших данных
-- **FNV-1a** - простой и быстрый для коротких строк
+- **MurmurHash3** (default) - best balance of speed and distribution quality
+- **xxHash** - maximum performance for large data
+- **FNV-1a** - simple and fast for short strings
 
-## Расчет параметров
+## Parameter Calculation
 
-### Формулы
+### Formulas
 
-Библиотека использует стандартные формулы для Bloom фильтров:
+The library uses standard Bloom filter formulas:
 
-**Размер битового массива (m):**
+**Bitset Size (m):**
 ```
 m = -n * ln(p) / (ln(2)^2)
 ```
 
-**Количество хэш-функций (k):**
+**Number of Hash Functions (k):**
 ```
 k = (m/n) * ln(2)
 ```
 
-**Вероятность false positive:**
+**False Positive Probability:**
 ```
 p = (1 - e^(-kn/m))^k
 ```
 
-Где:
-- `n` - ожидаемое количество элементов
-- `p` - желаемая вероятность false positive
-- `m` - размер битового массива в битах
-- `k` - количество хэш-функций
+Where:
+- `n` - expected number of elements
+- `p` - desired false positive probability
+- `m` - bitset size in bits
+- `k` - number of hash functions
 
-### Примеры параметров
+### Parameter Examples
 
 | Capacity | FP Rate | Bits (m) | Memory  | Hash (k) |
 |----------|---------|----------|---------|----------|
@@ -319,20 +319,20 @@ p = (1 - e^(-kn/m))^k
 | 1,000,000| 1%      | 9,585,059| 1.17 MB | 7        |
 | 10,000   | 0.1%    | 143,776  | 17.5 KB | 10       |
 
-**Основные выводы:**
-- Количество хэш-функций (k) зависит только от FP rate
-- Память растет линейно с capacity
-- Для FP=1% требуется ~10 бит на элемент
-- Для FP=0.1% требуется ~14 бит на элемент
+**Key Takeaways:**
+- Number of hash functions (k) depends only on FP rate
+- Memory grows linearly with capacity
+- ~10 bits per element required for FP=1%
+- ~14 bits per element required for FP=0.1%
 
-## Архитектура
+## Architecture
 
-Библиотека спроектирована с расширяемостью в виду:
+The library is designed with extensibility in mind:
 
-### Основные интерфейсы
+### Core Interfaces
 
 ```go
-// Filter - интерфейс для всех типов фильтров
+// Filter - interface for all filter types
 type Filter interface {
     Add(data []byte) error
     AddString(s string) error
@@ -342,13 +342,13 @@ type Filter interface {
     Stats() Stats
 }
 
-// Hasher - интерфейс для хэш-функций
+// Hasher - interface for hash functions
 type Hasher interface {
     Hash(data []byte, k uint) []uint64
     Name() string
 }
 
-// BitSet - интерфейс для битового массива
+// BitSet - interface for bitset
 type BitSet interface {
     Set(index uint64)
     Test(index uint64) bool
@@ -357,7 +357,7 @@ type BitSet interface {
     Count() uint64
 }
 
-// Logger - интерфейс для логирования
+// Logger - interface for logging
 type Logger interface {
     Info(msg string, keysAndValues ...interface{})
     Error(msg string, err error, keysAndValues ...interface{})
@@ -365,43 +365,43 @@ type Logger interface {
 }
 ```
 
-Это позволяет легко добавлять:
-- Новые типы фильтров (Counting, Scalable, etc.)
-- Новые хэш-функции
-- Новые реализации битового массива (compressed, mmap, partitioned)
-- Интеграцию с любыми системами логирования
+This makes it easy to add:
+- New filter types (Counting, Scalable, etc.)
+- New hash functions
+- New bitset implementations (compressed, mmap, partitioned)
+- Integration with any logging system
 
-## Тестирование
+## Testing
 
 ```bash
-# Запуск всех тестов
+# Run all tests
 go test ./...
 
-# С race detector
+# With race detector
 go test -race ./...
 
-# С покрытием
+# With coverage
 go test -cover ./...
 
-# Бенчмарки
+# Benchmarks
 go test -bench=. -benchmem ./...
 ```
 
-Текущее покрытие: **87.6%**
+Current coverage: **87.6%**
 
 ## Roadmap
 
 ### v1.1
 - [ ] Serialization (JSON, Binary, Gob)
-- [ ] Merge операция для объединения фильтров
+- [ ] Merge operation to combine filters
 
 ### v2.0
-- [ ] Counting Bloom Filter (с поддержкой удаления)
-- [ ] Scalable Bloom Filter (динамическое расширение)
-- [ ] Partitioned Bloom Filter (для distributed систем)
+- [ ] Counting Bloom Filter (with deletion support)
+- [ ] Scalable Bloom Filter (dynamic expansion)
+- [ ] Partitioned Bloom Filter (for distributed systems)
 - [ ] TTL/Expiration support
 
-## Лицензия
+## License
 
 MIT License - see [LICENSE](LICENSE) file for details
 
@@ -415,12 +415,12 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
 
-## Ссылки
+## References
 
-- [Bloom filter на Wikipedia](https://en.wikipedia.org/wiki/Bloom_filter)
+- [Bloom filter on Wikipedia](https://en.wikipedia.org/wiki/Bloom_filter)
 - [Space/Time Trade-offs in Hash Coding with Allowable Errors (Burton Bloom, 1970)](https://dl.acm.org/doi/10.1145/362686.362692)
 - [Go Documentation](https://pkg.go.dev/github.com/germangorelkin/bloom-filter)
 
-## Автор
+## Author
 
 **German Gorelkin** - [GitHub](https://github.com/germangorelkin)

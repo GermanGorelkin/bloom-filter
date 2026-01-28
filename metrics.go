@@ -5,22 +5,22 @@ import (
 	"time"
 )
 
-// Metrics собирает статистику операций фильтра.
-// Используется только если EnableMetrics=true при создании фильтра.
+// Metrics collects filter operation statistics.
+// Used only if EnableMetrics=true when creating the filter.
 type Metrics struct {
 	mu sync.RWMutex
 
-	// Счетчики операций
+	// Operation counters
 	adds          uint64
 	tests         uint64
 	positiveTests uint64
 
-	// Timestamps для расчета throughput
+	// Timestamps for throughput calculation
 	lastAdd  time.Time
 	lastTest time.Time
 }
 
-// NewMetrics создает новый экземпляр Metrics
+// NewMetrics creates a new Metrics instance
 func NewMetrics() *Metrics {
 	now := time.Now()
 	return &Metrics{
@@ -29,7 +29,7 @@ func NewMetrics() *Metrics {
 	}
 }
 
-// RecordAdd записывает операцию добавления элемента
+// RecordAdd records an element addition operation
 func (m *Metrics) RecordAdd() {
 	m.mu.Lock()
 	m.adds++
@@ -37,7 +37,7 @@ func (m *Metrics) RecordAdd() {
 	m.mu.Unlock()
 }
 
-// RecordTest записывает операцию проверки элемента
+// RecordTest records an element test operation
 func (m *Metrics) RecordTest(positive bool) {
 	m.mu.Lock()
 	m.tests++
@@ -48,7 +48,7 @@ func (m *Metrics) RecordTest(positive bool) {
 	m.mu.Unlock()
 }
 
-// Reset сбрасывает все счетчики метрик
+// Reset resets all metric counters
 func (m *Metrics) Reset() {
 	m.mu.Lock()
 	m.adds = 0
@@ -60,51 +60,51 @@ func (m *Metrics) Reset() {
 	m.mu.Unlock()
 }
 
-// GetAdds возвращает количество операций Add
+// GetAdds returns the number of Add operations
 func (m *Metrics) GetAdds() uint64 {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	return m.adds
 }
 
-// GetTests возвращает количество операций Test
+// GetTests returns the number of Test operations
 func (m *Metrics) GetTests() uint64 {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	return m.tests
 }
 
-// GetPositiveTests возвращает количество положительных результатов Test
+// GetPositiveTests returns the number of positive Test results
 func (m *Metrics) GetPositiveTests() uint64 {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	return m.positiveTests
 }
 
-// Stats содержит статистику фильтра
+// Stats contains filter statistics
 type Stats struct {
-	// Параметры фильтра
-	M        uint64 // размер битового массива в битах
-	K        uint   // количество хэш-функций
-	Capacity uint64 // ожидаемое количество элементов
+	// Filter parameters
+	M        uint64 // bitset size in bits
+	K        uint   // number of hash functions
+	Capacity uint64 // expected number of elements
 
-	// Фактические метрики
-	Count      uint64  // количество добавленных элементов
-	BitsSet    uint64  // количество установленных бит
-	LoadFactor float64 // заполненность (BitsSet / M)
+	// Actual metrics
+	Count      uint64  // number of added elements
+	BitsSet    uint64  // number of set bits
+	LoadFactor float64 // load factor (BitsSet / M)
 
-	// Вероятности false positive
-	ExpectedFP  float64 // теоретическая вероятность FP (на основе параметров)
-	EstimatedFP float64 // оценка FP на основе фактической заполненности
+	// False positive probabilities
+	ExpectedFP  float64 // theoretical FP probability (based on parameters)
+	EstimatedFP float64 // estimated FP based on actual load
 
-	// Операционные метрики (если EnableMetrics=true)
+	// Operational metrics (if EnableMetrics=true)
 	TotalAdds     uint64
 	TotalTests    uint64
 	PositiveTests uint64
 
-	// Использование памяти
-	MemoryBytes uint64 // размер в байтах
+	// Memory usage
+	MemoryBytes uint64 // size in bytes
 
-	// Имя хэш-функции
+	// Hash function name
 	HasherName string
 }

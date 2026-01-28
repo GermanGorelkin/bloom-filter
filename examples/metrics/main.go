@@ -11,7 +11,7 @@ func main() {
 	fmt.Println("=== Bloom Filter with Metrics Example ===")
 	fmt.Println()
 
-	// Создание фильтра с включенными метриками и логированием
+	// Create filter with metrics and logging enabled
 	logger := bloom.NewStdLogger(bloom.LevelInfo)
 
 	bf, err := bloom.New(10000, 0.01,
@@ -24,19 +24,19 @@ func main() {
 
 	fmt.Println("\n=== Performing Operations ===")
 
-	// Добавляем элементы
+	// Add elements
 	fmt.Println("\nAdding 100 elements...")
 	for i := 0; i < 100; i++ {
 		bf.AddString(fmt.Sprintf("user-%d", i))
 	}
 
-	// Проверяем существующие элементы (должны быть найдены)
+	// Test existing elements (should be found)
 	fmt.Println("Testing 50 existing elements...")
 	for i := 0; i < 50; i++ {
 		bf.TestString(fmt.Sprintf("user-%d", i))
 	}
 
-	// Проверяем несуществующие элементы (могут быть false positives)
+	// Test non-existent elements (may be false positives)
 	fmt.Println("Testing 50 non-existent elements...")
 	falsePositives := 0
 	for i := 1000; i < 1050; i++ {
@@ -45,7 +45,7 @@ func main() {
 		}
 	}
 
-	// Получаем детальную статистику
+	// Get detailed statistics
 	stats := bf.Stats()
 
 	fmt.Println("\n=== Detailed Statistics ===")
@@ -71,7 +71,7 @@ func main() {
 	fmt.Printf("  Positive Tests:    %d\n", stats.PositiveTests)
 	fmt.Printf("  Negative Tests:    %d\n", stats.TotalTests-stats.PositiveTests)
 
-	// Демонстрация Reset
+	// Reset demonstration
 	fmt.Println("\n=== Testing Reset ===")
 	fmt.Println("Resetting filter...")
 	bf.Reset()
@@ -80,7 +80,7 @@ func main() {
 	fmt.Printf("Elements after reset: %d\n", statsAfterReset.Count)
 	fmt.Printf("Bits set after reset: %d\n", statsAfterReset.BitsSet)
 
-	// Проверяем, что ранее добавленные элементы больше не находятся
+	// Verify that previously added elements are no longer found
 	stillFound := 0
 	for i := 0; i < 10; i++ {
 		if bf.TestString(fmt.Sprintf("user-%d", i)) {
