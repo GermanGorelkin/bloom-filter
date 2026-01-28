@@ -208,7 +208,10 @@ func TestCustomHasher(t *testing.T) {
 		return hashes
 	}
 
-	hasher := NewCustomHasher("custom", customFn)
+	hasher, err := NewCustomHasher("custom", customFn)
+	if err != nil {
+		t.Fatalf("NewCustomHasher() error = %v", err)
+	}
 
 	t.Run("uses custom function", func(t *testing.T) {
 		hashes := hasher.Hash([]byte("test"), 5)
@@ -224,6 +227,13 @@ func TestCustomHasher(t *testing.T) {
 	t.Run("name returns custom name", func(t *testing.T) {
 		if name := hasher.Name(); name != "custom" {
 			t.Errorf("Name() = %s, want custom", name)
+		}
+	})
+
+	t.Run("returns error for nil function", func(t *testing.T) {
+		_, err := NewCustomHasher("nil-hasher", nil)
+		if err != ErrNilHasher {
+			t.Errorf("NewCustomHasher(nil) error = %v, want %v", err, ErrNilHasher)
 		}
 	})
 }

@@ -3,7 +3,6 @@ package bloom
 import (
 	"math"
 	"sync"
-	"sync/atomic"
 )
 
 // Filter defines the interface for all filter types.
@@ -59,7 +58,7 @@ type BloomFilter struct {
 	logger  Logger
 
 	// Counters
-	count uint64 // number of added elements (atomic)
+	count uint64 // number of added elements
 
 	// threadSafe indicates if synchronization is used
 	threadSafe bool
@@ -214,8 +213,8 @@ func (bf *BloomFilter) Add(data []byte) error {
 		bf.bitset.Set(index)
 	}
 
-	// Increment element counter (atomic for correctness)
-	atomic.AddUint64(&bf.count, 1)
+	// Increment element counter
+	bf.count++
 
 	// Record metric
 	if bf.metrics != nil {
@@ -285,7 +284,7 @@ func (bf *BloomFilter) Reset() {
 	}
 
 	bf.bitset.Clear()
-	atomic.StoreUint64(&bf.count, 0)
+	bf.count = 0
 
 	if bf.metrics != nil {
 		bf.metrics.Reset()
@@ -304,7 +303,7 @@ func (bf *BloomFilter) Stats() Stats {
 		defer bf.mu.RUnlock()
 	}
 
-	count := atomic.LoadUint64(&bf.count)
+	count := bf.count
 	bitsSet := bf.bitset.Count()
 	loadFactor := float64(bitsSet) / float64(bf.m)
 

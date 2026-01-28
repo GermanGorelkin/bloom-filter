@@ -18,7 +18,4 @@ var (
 
 	// ErrNilHasher is returned when hasher == nil
 	ErrNilHasher = errors.New("bloom: hasher cannot be nil")
-
-	// ErrIncompatibleFilters is returned when attempting to merge incompatible filters
-	ErrIncompatibleFilters = errors.New("bloom: filters are incompatible for merge")
 )

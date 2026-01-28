@@ -140,19 +140,27 @@ type CustomHasher struct {
 //   - name: hash function name for logging
 //   - fn: function that takes data and number of hashes, returns a slice of hashes
 //
+// Returns an error if fn is nil.
+//
 // Example:
 //
-//	hasher := bloom.NewCustomHasher("my-hash", func(data []byte, k uint) []uint64 {
+//	hasher, err := bloom.NewCustomHasher("my-hash", func(data []byte, k uint) []uint64 {
 //	    // your implementation
 //	    hashes := make([]uint64, k)
 //	    // ... generate hashes ...
 //	    return hashes
 //	})
-func NewCustomHasher(name string, fn func([]byte, uint) []uint64) *CustomHasher {
+//	if err != nil {
+//	    log.Fatal(err)
+//	}
+func NewCustomHasher(name string, fn func([]byte, uint) []uint64) (*CustomHasher, error) {
+	if fn == nil {
+		return nil, ErrNilHasher
+	}
 	return &CustomHasher{
 		name: name,
 		fn:   fn,
-	}
+	}, nil
 }
 
 // Hash calls the custom hash function.

@@ -44,7 +44,7 @@ func main() {
 	fmt.Println("Example 3: Custom hash function (CRC32)")
 
 	// Create a custom hasher based on CRC32
-	customHasher := bloom.NewCustomHasher("crc32", func(data []byte, k uint) []uint64 {
+	customHasher, err := bloom.NewCustomHasher("crc32", func(data []byte, k uint) []uint64 {
 		// Use CRC32 to generate base hashes
 		crc32Table := crc32.MakeTable(crc32.IEEE)
 		hash1 := uint64(crc32.Checksum(data, crc32Table))
@@ -60,6 +60,9 @@ func main() {
 		}
 		return hashes
 	})
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	bf3, err := bloom.New(10000, 0.01,
 		bloom.WithHasher(customHasher),

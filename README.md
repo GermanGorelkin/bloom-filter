@@ -123,11 +123,14 @@ bf, _ := bloom.New(10000, 0.01,
 )
 
 // Custom hash function
-customHasher := bloom.NewCustomHasher("my-hash", func(data []byte, k uint) []uint64 {
+customHasher, err := bloom.NewCustomHasher("my-hash", func(data []byte, k uint) []uint64 {
     hashes := make([]uint64, k)
     // ... your implementation ...
     return hashes
 })
+if err != nil {
+    log.Fatal(err)
+}
 
 bf, _ := bloom.New(10000, 0.01,
     bloom.WithHasher(customHasher),
@@ -414,13 +417,3 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 3. Commit your changes (`git commit -m 'Add some amazing feature'`)
 4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
-
-## References
-
-- [Bloom filter on Wikipedia](https://en.wikipedia.org/wiki/Bloom_filter)
-- [Space/Time Trade-offs in Hash Coding with Allowable Errors (Burton Bloom, 1970)](https://dl.acm.org/doi/10.1145/362686.362692)
-- [Go Documentation](https://pkg.go.dev/github.com/germangorelkin/bloom-filter)
-
-## Author
-
-**German Gorelkin** - [GitHub](https://github.com/germangorelkin)

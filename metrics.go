@@ -1,84 +1,81 @@
 package bloom
 
 import (
-	"sync"
+	"sync/atomic"
 	"time"
 )
 
 // Metrics collects filter operation statistics.
 // Used only if EnableMetrics=true when creating the filter.
+// Uses atomic operations for lock-free updates.
 type Metrics struct {
-	mu sync.RWMutex
+	// Operation counters (atomic)
+	adds          atomic.Uint64
+	tests         atomic.Uint64
+	positiveTests atomic.Uint64
 
-	// Operation counters
-	adds          uint64
-	tests         uint64
-	positiveTests uint64
-
-	// Timestamps for throughput calculation
-	lastAdd  time.Time
-	lastTest time.Time
+	// Timestamps for throughput calculation (atomic via unix nano)
+	lastAddNano  atomic.Int64
+	lastTestNano atomic.Int64
 }
 
 // NewMetrics creates a new Metrics instance
 func NewMetrics() *Metrics {
-	now := time.Now()
-	return &Metrics{
-		lastAdd:  now,
-		lastTest: now,
-	}
+	m := &Metrics{}
+	now := time.Now().UnixNano()
+	m.lastAddNano.Store(now)
+	m.lastTestNano.Store(now)
+	return m
 }
 
 // RecordAdd records an element addition operation
 func (m *Metrics) RecordAdd() {
-	m.mu.Lock()
-	m.adds++
-	m.lastAdd = time.Now()
-	m.mu.Unlock()
+	m.adds.Add(1)
+	m.lastAddNano.Store(time.Now().UnixNano())
 }
 
 // RecordTest records an element test operation
 func (m *Metrics) RecordTest(positive bool) {
-	m.mu.Lock()
-	m.tests++
+	m.tests.Add(1)
 	if positive {
-		m.positiveTests++
+		m.positiveTests.Add(1)
 	}
-	m.lastTest = time.Now()
-	m.mu.Unlock()
+	m.lastTestNano.Store(time.Now().UnixNano())
 }
 
 // Reset resets all metric counters
 func (m *Metrics) Reset() {
-	m.mu.Lock()
-	m.adds = 0
-	m.tests = 0
-	m.positiveTests = 0
-	now := time.Now()
-	m.lastAdd = now
-	m.lastTest = now
-	m.mu.Unlock()
+	m.adds.Store(0)
+	m.tests.Store(0)
+	m.positiveTests.Store(0)
+	now := time.Now().UnixNano()
+	m.lastAddNano.Store(now)
+	m.lastTestNano.Store(now)
 }
 
 // GetAdds returns the number of Add operations
 func (m *Metrics) GetAdds() uint64 {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
-	return m.adds
+	return m.adds.Load()
 }
 
 // GetTests returns the number of Test operations
 func (m *Metrics) GetTests() uint64 {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
-	return m.tests
+	return m.tests.Load()
 }
 
 // GetPositiveTests returns the number of positive Test results
 func (m *Metrics) GetPositiveTests() uint64 {
-	m.mu.RLock()
-	defer m.mu.RUnlock()
-	return m.positiveTests
+	return m.positiveTests.Load()
+}
+
+// GetLastAddTime returns the time of the last Add operation
+func (m *Metrics) GetLastAddTime() time.Time {
+	return time.Unix(0, m.lastAddNano.Load())
+}
+
+// GetLastTestTime returns the time of the last Test operation
+func (m *Metrics) GetLastTestTime() time.Time {
+	return time.Unix(0, m.lastTestNano.Load())
 }
 
 // Stats contains filter statistics

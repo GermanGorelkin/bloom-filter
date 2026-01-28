@@ -1,6 +1,6 @@
 module github.com/germangorelkin/bloom-filter
 
-go 1.24.2
+go 1.21
 
 require (
 	github.com/cespare/xxhash/v2 v2.3.0
